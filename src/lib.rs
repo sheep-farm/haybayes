@@ -20,10 +20,10 @@ pub fn metropolis_hastings(initial: f64, proposal_sd: f64, n_iter: i64) -> Vec<f
         let proposal: f64 = rng.gen_range(current - proposal_sd..= current + proposal_sd);
         
         // Simplified acceptance (in real implementation, would use target_log_prob)
-        let log_acceptance = 0.0; // Placeholder
+        let log_acceptance: f64 = 0.0; // Placeholder
         let u: f64 = rng.gen();
         
-        if u.exp() < log_acceptance.exp() {
+        if u.exp() < (log_acceptance as f64).exp() {
             current = proposal;
         }
         
@@ -46,14 +46,14 @@ pub fn gibbs_sampler(n_iter: i64, burn_in: i64) -> Vec<Vec<f64>> {
     let mut param1 = 0.5;
     let mut param2 = 0.5;
     
-    for _ in 0..n_iter {
+    for i in 0..n_iter {
         // Update param1 given param2
         param1 = rng.gen::<f64>();
         
         // Update param2 given param1
         param2 = rng.gen::<f64>();
         
-        if _ >= burn_in {
+        if i >= burn_in {
             chain.push(vec![param1, param2]);
         }
     }
@@ -114,7 +114,7 @@ pub fn credible_interval(samples: Vec<f64>, alpha: f64) -> Vec<f64> {
 pub fn posterior_predictive(data: Vec<f64>, n_samples: i64) -> Vec<f64> {
     let mut rng = rand::thread_rng();
     let mean: f64 = data.iter().sum::<f64>() / data.len() as f64;
-    let variance: f64 = data.iter().map(|&x| (x - mean).powi(2)).sum() / data.len() as f64;
+    let variance: f64 = data.iter().map(|&x| (x - mean).powi(2)).sum::<f64>() / data.len() as f64;
     let std = variance.sqrt();
     
     (0..n_samples).map(|_| {
@@ -131,7 +131,7 @@ pub fn posterior_predictive(data: Vec<f64>, n_samples: i64) -> Vec<f64> {
 #[hayashi_fn]
 pub fn bayesian_regression(x: Vec<f64>, y: Vec<f64>, n_iter: i64, prior_precision: f64) -> Vec<f64> {
     let mut rng = rand::thread_rng();
-    let n = x.len();
+    let _n = x.len();
     
     // Simplified Bayesian regression
     let mut beta_samples = Vec::with_capacity(n_iter as usize);
