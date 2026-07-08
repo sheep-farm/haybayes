@@ -1,6 +1,5 @@
 use hayashi_plugin_sdk::{hayashi_fn, hayashi_plugin};
 use rand::Rng;
-use std::collections::HashMap;
 
 hayashi_plugin!();
 
