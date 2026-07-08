@@ -1,0 +1,13 @@
+[package]
+name = "haybayes"
+version = "0.1.0"
+edition = "2021"
+description = "Bayesian econometrics plugin for Hayashi"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+hayashi-plugin-sdk = { git = "https://github.com/sheep-farm/hayashi-plugin-sdk.git", branch = "main" }
+rand = "0.8"
