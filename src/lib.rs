@@ -1,7 +1,7 @@
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 use hayashi_plugin_sdk::{hayashi_fn, hayashi_plugin};
 use rand::SeedableRng;
-use rand_distr::{Distribution, Normal, Uniform, Beta, Gamma};
+use rand_distr::{Beta, Distribution, Gamma, Normal, Uniform};
 
 hayashi_plugin!();
 
@@ -39,7 +39,8 @@ pub fn metropolis_hastings(
         return vec![];
     }
     let mut rng = make_rng(seed);
-    let proposal_dist = Normal::new(0.0, proposal_sd).unwrap_or_else(|_| Normal::new(0.0, 1.0).expect("fallback"));
+    let proposal_dist =
+        Normal::new(0.0, proposal_sd).unwrap_or_else(|_| Normal::new(0.0, 1.0).expect("fallback"));
     let uniform = Uniform::new(0.0_f64, 1.0_f64);
 
     let log_target = |x: f64| -> f64 {
@@ -109,12 +110,19 @@ pub fn gibbs_sampler(
     let sigma_post = sigma_post2.sqrt();
     let mu_post = sigma_post2 * (n * y_bar / sigma2 + mu0 / tau2);
 
-    let dist = match Normal::new(mu_post, sigma_post) { Ok(d) => d, Err(_) => return vec![] };
+    let dist = match Normal::new(mu_post, sigma_post) {
+        Ok(d) => d,
+        Err(_) => return vec![],
+    };
     let keep = (n_iter - burn_in) as usize;
     (0..n_iter)
         .filter_map(|i| {
             let s = dist.sample(&mut rng);
-            if i >= burn_in { Some(s) } else { None }
+            if i >= burn_in {
+                Some(s)
+            } else {
+                None
+            }
         })
         .collect::<Vec<_>>()
         .into_iter()
@@ -132,12 +140,7 @@ pub fn gibbs_sampler(
 ///
 /// Returns [posterior_alpha, posterior_beta].
 #[hayashi_fn]
-pub fn conjugate_prior(
-    prior_alpha: f64,
-    prior_beta: f64,
-    successes: i64,
-    trials: i64,
-) -> Vec<f64> {
+pub fn conjugate_prior(prior_alpha: f64, prior_beta: f64, successes: i64, trials: i64) -> Vec<f64> {
     let k = successes.max(0) as f64;
     let n = trials.max(0) as f64;
     vec![prior_alpha + k, prior_beta + (n - k).max(0.0)]
@@ -198,12 +201,7 @@ pub fn credible_interval(samples: Vec<f64>, alpha: f64) -> Vec<f64> {
 ///   n_samples  – number of predictive samples
 ///   seed       – RNG seed
 #[hayashi_fn]
-pub fn posterior_predictive(
-    data: Vec<f64>,
-    sigma: f64,
-    n_samples: i64,
-    seed: i64,
-) -> Vec<f64> {
+pub fn posterior_predictive(data: Vec<f64>, sigma: f64, n_samples: i64, seed: i64) -> Vec<f64> {
     if data.is_empty() || sigma <= 0.0 || n_samples <= 0 {
         return vec![];
     }
@@ -211,7 +209,10 @@ pub fn posterior_predictive(
     let y_bar: f64 = data.iter().sum::<f64>() / n;
     // Diffuse prior: posterior mean = sample mean, posterior variance = sigma²/n
     let predictive_sd = (sigma * sigma * (1.0 + 1.0 / n)).sqrt();
-    let dist = match Normal::new(y_bar, predictive_sd) { Ok(d) => d, Err(_) => return vec![] };
+    let dist = match Normal::new(y_bar, predictive_sd) {
+        Ok(d) => d,
+        Err(_) => return vec![],
+    };
     let mut rng = make_rng(seed);
     (0..n_samples).map(|_| dist.sample(&mut rng)).collect()
 }
@@ -257,7 +258,10 @@ pub fn bayesian_regression(
     let sigma_post = (1.0 / posterior_precision).sqrt();
     let mu_post = (prior_precision * prior_mean + sum_xy / sigma2) / posterior_precision;
 
-    let dist = match Normal::new(mu_post, sigma_post) { Ok(d) => d, Err(_) => return vec![] };
+    let dist = match Normal::new(mu_post, sigma_post) {
+        Ok(d) => d,
+        Err(_) => return vec![],
+    };
     let mut rng = make_rng(seed);
     (0..n_iter).map(|_| dist.sample(&mut rng)).collect()
 }
@@ -282,18 +286,25 @@ pub fn model_comparison(model1_samples: Vec<f64>, model2_samples: Vec<f64>) -> f
         let mean: f64 = samples.iter().sum::<f64>() / n;
         let var: f64 = samples.iter().map(|&x| (x - mean).powi(2)).sum::<f64>() / n;
         let sd = var.sqrt();
-        if sd < 1e-12 { return 0.0; }
-        let bw = 1.06 * sd * n.powf(-0.2);  // Silverman's rule
+        if sd < 1e-12 {
+            return 0.0;
+        }
+        let bw = 1.06 * sd * n.powf(-0.2); // Silverman's rule
         let inv_bw = 1.0 / bw;
         let norm = 1.0 / ((2.0 * std::f64::consts::PI).sqrt() * bw * n);
-        samples.iter().map(|&xi| {
-            let z = xi * inv_bw;
-            norm * (-0.5 * z * z).exp()
-        }).sum()
+        samples
+            .iter()
+            .map(|&xi| {
+                let z = xi * inv_bw;
+                norm * (-0.5 * z * z).exp()
+            })
+            .sum()
     };
     let d1 = kde_at_zero(&model1_samples);
     let d2 = kde_at_zero(&model2_samples);
-    if d1 <= 0.0 || d2 <= 0.0 { return f64::NAN; }
+    if d1 <= 0.0 || d2 <= 0.0 {
+        return f64::NAN;
+    }
     d1.ln() - d2.ln()
 }
 
@@ -316,7 +327,10 @@ pub fn beta_posterior(
     if post_alpha <= 0.0 || post_beta <= 0.0 || n_samples <= 0 {
         return vec![];
     }
-    let dist = match Beta::new(post_alpha, post_beta) { Ok(d) => d, Err(_) => return vec![] };
+    let dist = match Beta::new(post_alpha, post_beta) {
+        Ok(d) => d,
+        Err(_) => return vec![],
+    };
     let mut rng = make_rng(seed);
     (0..n_samples).map(|_| dist.sample(&mut rng)).collect()
 }
@@ -359,12 +373,18 @@ pub fn normal_gamma_posterior(
     let beta_n = beta0 + 0.5 * ss + kappa0 * n * (y_bar - mu0).powi(2) / (2.0 * kappa_n);
 
     let mut rng = make_rng(seed);
-    let gamma_dist = match Gamma::new(alpha_n, 1.0 / beta_n) { Ok(d) => d, Err(_) => return vec![] };
+    let gamma_dist = match Gamma::new(alpha_n, 1.0 / beta_n) {
+        Ok(d) => d,
+        Err(_) => return vec![],
+    };
     let mut out = Vec::with_capacity(n_samples as usize * 2);
     for _ in 0..n_samples {
         let tau: f64 = gamma_dist.sample(&mut rng);
         let mu_sd = (1.0 / (kappa_n * tau)).sqrt();
-        let mu_dist = match Normal::new(mu_n, mu_sd) { Ok(d) => d, Err(_) => continue };
+        let mu_dist = match Normal::new(mu_n, mu_sd) {
+            Ok(d) => d,
+            Err(_) => continue,
+        };
         let mu: f64 = mu_dist.sample(&mut rng);
         out.push(mu);
         out.push(tau);
